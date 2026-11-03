@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "description": "Editable sample model catalog; latency and energy are per-request estimates.",
+  "models": [
+    {
+      "name": "qwen3.5:4b",
+      "provider": "Ollama",
+      "local": true,
+      "ram_gb": 4,
+      "context_tokens": 256000,
+      "input_price": 0,
+      "output_price": 0,
+      "task_scores": {
+        "summary": 16,
+        "qa": 17,
+        "content": 16,
+        "coding": 14
+      },
+      "latency_seconds": 2.5,
+      "energy_wh": 0.08,
+      "strengths": [
+        "Local inference keeps prompts on this machine",
+        "No API token charges",
+        "256K context window with multimodal support",
+        "Compact 4B model runs on modest hardware"
+      ],
+      "limitations": [
+        "Speed depends on local hardware",
+        "Hardware and electricity costs are excluded",
+        "Weaker coding performance than larger models"
+      ]
+    },
+    {
+      "name": "llama3.1:405b",
+      "provider": "Ollama",
+      "local": true,
+      "ram_gb": 256,
+      "context_tokens": 131072,
+      "input_price": 0,
+      "output_price": 0,
+      "task_scores": {
+        "summary": 22,
+        "qa": 21,
+        "content": 22,
+        "coding": 20
+      },
+      "latency_seconds": 18,
+      "energy_wh": 1.8,
+      "strengths": [
+        "Large openly available dense model in the Ollama library",
+        "Strong general knowledge and reasoning",
+        "128K context window",
+        "No API token charges"
+      ],
+      "limitations": [
+        "Requires roughly 256 GB of GPU-addressable memory at Q4_K_M quantization",
+        "Only practical on multi-GPU servers or very high-RAM workstations",
+        "Hardware and electricity costs are excluded",
+        "Speed depends on local hardware"
+      ]
+    },
+    {
+      "name": "gemma4:e4b",
+      "provider": "Ollama",
+      "local": true,
+      "ram_gb": 10,
+      "context_tokens": 128000,
+      "input_price": 0,
+      "output_price": 0,
+      "task_scores": {
+        "summary": 19,
+        "qa": 18,
+        "content": 19,
+        "coding": 18
+      },
+      "latency_seconds": 3.2,
+      "energy_wh": 0.12,
+      "strengths": [
+        "Local inference keeps prompts on this machine",
+        "No API token charges",
+        "Gemma 4 generation with native reasoning and multimodal input",
+        "128K context window"
+      ],
+      "limitations": [
+        "Speed depends on local hardware",
+        "Hardware and electricity costs are excluded",
+        "Context defaults to 4K under 24 GiB VRAM unless raised manually"
+      ]
+    },
+    {
+      "name": "phi4-mini:3.8b",
+      "provider": "Ollama",
+      "local": true,
+      "ram_gb": 4,
+      "context_tokens": 128000,
+      "input_price": 0,
+      "output_price": 0,
+      "task_scores": {
+        "summary": 15,
+        "qa": 16,
+        "content": 14,
+        "coding": 15
+      },
+      "latency_seconds": 2.2,
+      "energy_wh": 0.07,
+      "strengths": [
+        "Small footprint (~2.5 GB quantized)",
+        "128K context window",
+        "No API token charges"
+      ],
+      "limitations": [
+        "Speed depends on local hardware",
+        "Hardware and electricity costs are excluded"
+      ]
+    },
+    {
+      "name": "gpt-6.1-terra",
+      "provider": "Cloud API",
+      "local": false,
+      "ram_gb": 0,
+      "context_tokens": 1100000,
+      "input_price": 1.0,
+      "output_price": 5.0,
+      "task_scores": {
+        "summary": 21,
+        "qa": 20,
+        "content": 21,
+        "coding": 20
+      },
+      "latency_seconds": 1.8,
+      "energy_wh": 0.5,
+      "strengths": [
+        "Sample high-capability cloud model",
+        "1.1M context window with multimodal input",
+        "Strong agentic and computer-use performance"
+      ],
+      "limitations": [
+        "Prompts are sent to a cloud service",
+        "Requires internet and API access",
+        "Pricing may vary by provider and context length"
+      ]
+    },
+    {
+      "name": "gemini-3.8-flash",
+      "provider": "Cloud API",
+      "local": false,
+      "ram_gb": 0,
+      "context_tokens": 1000000,
+      "input_price": 0.75,
+      "output_price": 3.75,
+      "task_scores": {
+        "summary": 21,
+        "qa": 19,
+        "content": 20,
+        "coding": 22
+      },
+      "latency_seconds": 1.4,
+      "energy_wh": 0.35,
+      "strengths": [
+        "Sample fast cloud model",
+        "1M context window with multimodal input",
+        "Strong software engineering and agentic coding performance"
+      ],
+      "limitations": [
+        "Prompts are sent to a cloud service",
+        "Requires internet and API access",
+        "Pricing may vary by provider and context length"
+      ]
+    }
+  ]
+}

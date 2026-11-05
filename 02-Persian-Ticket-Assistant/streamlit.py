@@ -6,7 +6,7 @@ import json
 
 import streamlit as st
 
-import solution
+import PersianTicketAssistant
 
 
 st.set_page_config(page_title="Ticket Baseline", layout="wide")
@@ -128,7 +128,6 @@ st.markdown(
         font-size: 14px;
     }
 
-
     [data-testid="stNumberInput"] input,
     [data-testid="stJson"],
     [data-testid="stJson"] *,
@@ -139,7 +138,8 @@ st.markdown(
         text-align: left;
     }
 
-    .st-key-ollama_model input {
+    .st-key-ollama_model input,
+    .st-key-decision_model input {
         direction: ltr;
         text-align: left;
     }
@@ -149,47 +149,59 @@ st.markdown(
 )
 
 
+def agreement_label(value: object) -> str:
+    if value is True:
+        return "بله"
+    if value is False:
+        return "خیر"
+    return "اجرا نشده / خطا"
+
+
+def show_comparison(result: dict, prefix: str, title: str) -> None:
+    st.write(f"**{title}**")
+    cols = st.columns(3)
+    cols[0].metric("توافق دسته‌بندی", agreement_label(result.get(f"{prefix}_category_agreement")))
+    cols[1].metric("توافق فوریت", agreement_label(result.get(f"{prefix}_urgency_agreement")))
+    cols[2].metric("توافق هر دو", agreement_label(result.get(f"{prefix}_agreement")))
+
+
 st.title("تحلیل تیکت‌های پشتیبانی")
 
 with st.sidebar:
     st.header("تنظیمات")
-    compare_ollama = st.toggle("مقایسه با Ollama", value=False)
-    model = st.text_input("نام مدل Ollama", value=solution.DEFAULT_MODEL)
-    min_frequency = st.number_input(
-        "حداقل تکرار برای یادگیری کلیدواژه",
-        min_value=2,
-        max_value=20,
-        value=2,
-    )
 
-tab_single, tab_file, tab_corrections = st.tabs(
-    ["تحلیل پیام", "پردازش JSONL", "اصلاحات اپراتور و یادگیری"]
-)
+    compare_ollama = st.toggle("مقایسه با Ollama", value=False)
+    model = st.text_input("نام مدل Ollama", value=PersianTicketAssistant.DEFAULT_MODEL, key="ollama_model")
+
+    decision = st.toggle("مقایسه با SystemOne", value=False)
+    decision_model = st.text_input("نام مدل SystemOne", value=PersianTicketAssistant.DEFAULT_DECISION_MODEL, key="decision_model")
+
+    min_frequency = st.number_input("حداقل تکرار برای یادگیری کلیدواژه", min_value=2, max_value=20, value=2)
+
+tab_single, tab_file, tab_corrections = st.tabs(["تحلیل پیام", "پردازش JSONL", "اصلاحات اپراتور و یادگیری"])
 
 
 with tab_single:
     text = st.text_area("متن تیکت", height=120)
+
     if st.button("تحلیل", key="analyze"):
         if not text.strip():
             st.warning("متن تیکت را وارد کنید.")
         else:
-            result = solution.process_ticket(
-                {"id": "STREAMLIT-1", "customer": "", "text": text},
-                compare_ollama=compare_ollama,
-                model=model,
-            )
+            with st.spinner("در حال تحلیل تیکت..."):
+                result = PersianTicketAssistant.process_ticket({"id": "STREAMLIT-1", "customer": "", "text": text}, compare_ollama=compare_ollama, model=model, decision=decision, decision_model=decision_model)
 
-            cols = st.columns(4)
+            cols = st.columns(3)
             cols[0].metric("Baseline", result["category"])
             cols[1].metric("فوریت", result["urgency"])
             cols[2].metric("Confidence", result["confidence"])
-            cols[3].metric("توافق دسته‌بندی", result["agreement"] or "اجرا نشده")
 
             st.write("**خلاصه:**", result["summary"])
             st.write("**اقدام پیشنهادی:**", result["action"])
 
             if compare_ollama:
-                ollama_cols = st.columns(4)
+                st.divider()
+                ollama_cols = st.columns(2)
 
                 ollama_cols[0].metric("Ollama", result["ollama_category"] or "نامشخص")
                 ollama_cols[1].metric("فوریت", result["ollama_urgency"] or "نامشخص")
@@ -200,6 +212,31 @@ with tab_single:
                 if result["ollama_error"]:
                     st.error(f"خطای Ollama: {result['ollama_error']}")
 
+                show_comparison(result, "llm_baseline", "مقایسه Ollama با Baseline")
+
+            if decision:
+                st.divider()
+                decision_cols = st.columns(2)
+
+                decision_cols[0].metric("SystemOne", result["decision_category"] or "نامشخص")
+                decision_cols[1].metric("فوریت", result["decision_urgency"] or "نامشخص")
+
+                confidence_cols = st.columns(4)
+                confidence_cols[0].metric("Confidence دسته‌بندی", f'{result["decision_category_confidence"]:.2f}' if result["decision_category_confidence"] != "" else "نامشخص")
+                confidence_cols[1].metric("Probability دسته‌بندی", f'{result["decision_category_probability"]:.2f}' if result["decision_category_probability"] != "" else "نامشخص")
+                confidence_cols[2].metric("Confidence فوریت", f'{result["decision_urgency_confidence"]:.2f}' if result["decision_urgency_confidence"] != "" else "نامشخص")
+                confidence_cols[3].metric("Probability فوریت", f'{result["decision_urgency_probability"]:.2f}' if result["decision_urgency_probability"] != "" else "نامشخص")
+
+
+                if result["decision_error"]:
+                    st.error(f"خطای SystemOne: {result['decision_error']}")
+
+                show_comparison(result, "decision_baseline", "مقایسه SystemOne با Baseline")
+
+            if compare_ollama and decision:
+                st.divider()
+                show_comparison(result, "llm_decision", "مقایسه Ollama با SystemOne")
+                show_comparison(result, "all", "توافق هر سه روش")
 
             with st.expander("امتیازها و قواعد فعال‌شده"):
                 st.json(json.loads(result["category_scores"]))
@@ -207,12 +244,17 @@ with tab_single:
 
 
 with tab_file:
-    uploaded = st.file_uploader("فایل تیکت‌ها را بارگذاری کنید", type=["jsonl"], help="فقط فایل‌های با پسوند .jsonl پشتیبانی می‌شوند.",)
+    uploaded = st.file_uploader("فایل تیکت‌ها را بارگذاری کنید", type=["jsonl"], help="فقط فایل‌های با پسوند .jsonl پشتیبانی می‌شوند.")
+
     if uploaded:
         tickets = []
         warnings = []
-        content = uploaded.getvalue().decode("utf-8-sig")
 
+        try:
+            content = uploaded.getvalue().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            content = ""
+            st.error("کدگذاری فایل باید UTF-8 باشد.")
         for line_no, line in enumerate(content.splitlines(), 1):
             if not line.strip():
                 continue
@@ -220,6 +262,8 @@ with tab_file:
                 item = json.loads(line)
                 if not isinstance(item, dict):
                     raise ValueError("هر خط باید یک شیء JSON باشد")
+                if not isinstance(item.get("text"), str):
+                    raise ValueError("فیلد text باید یک رشته باشد")
                 tickets.append(item)
             except (json.JSONDecodeError, ValueError) as exc:
                 warnings.append(f"خط {line_no}: {exc}")
@@ -228,59 +272,55 @@ with tab_file:
             st.warning(f"خط خراب نادیده گرفته شد: {warning}")
 
         if tickets and st.button("پردازش فایل", key="process_file"):
-            learned = solution.load_learned_rules()
-            rows = [
-                solution.process_ticket(ticket, compare_ollama, model, learned)
-                for ticket in tickets
-            ]
-            st.dataframe(
-                [
-                    {
-                        key: row[key]
-                        for key in (
-                            "id", "customer", "category", "urgency",
-                            "summary", "action", "confidence",
-                            "ollama_category", "ollama_urgency", "agreement",
-                        )
-                    }
-                    for row in rows
-                ],
-                use_container_width=True,
-                hide_index=True,
-            )
+            learned = PersianTicketAssistant.load_learned_rules()
+            with st.spinner("در حال پردازش تیکت‌ها..."):
+                rows = [PersianTicketAssistant.process_ticket(ticket, compare_ollama=compare_ollama, model=model, learned_rules=learned, decision=decision, decision_model=decision_model) for ticket in tickets]
+            fields = PersianTicketAssistant.csv_fields(compare_ollama=compare_ollama, decision=decision)
+            display_fields = [field for field in fields if field not in ("category_scores", "matched_rules")]
+
+            st.dataframe([{key: row[key] for key in display_fields} for row in rows], use_container_width=True, hide_index=True)
+
+            for row in rows:
+                if row.get("ollama_error"):
+                    st.error(f"تیکت {row['id']} — خطای Ollama: {row['ollama_error']}")
+
+                if row.get("decision_error"):
+                    st.error(f"تیکت {row['id']} — خطای SystemOne: {row['decision_error']}")
 
             buffer = io.StringIO(newline="")
-            writer = csv.DictWriter(buffer, fieldnames=solution.CSV_FIELDS)
+            writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore")
             writer.writeheader()
-            writer.writerows(rows)
 
-            st.download_button(
-                "دانلود CSV",
-                data=("\ufeff" + buffer.getvalue()).encode("utf-8"),
-                file_name="report.csv",
-                mime="text/csv",
-            )
+            for row in rows:
+                safe_row = {}
+
+                for key, value in row.items():
+                    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+                        safe_row[key] = "'" + value
+                    else:
+                        safe_row[key] = value
+
+                writer.writerow(safe_row)
+
+            st.download_button("دانلود CSV", data=("\ufeff" + buffer.getvalue()).encode("utf-8"), file_name="report.csv", mime="text/csv")
 
 
 with tab_corrections:
-    st.write("دستهٔ درست تیکت را انتخاب کنید تا اصلاح برای یادگیری ذخیره شود.")
+    st.write("دسته درست تیکت را انتخاب کنید تا اصلاح برای یادگیری ذخیره شود.")
     correction_text = st.text_area("متن تیکت اصلاح‌شده")
-    corrected_category = st.selectbox(
-        "دستهٔ صحیح",
-        options=list(solution.CATEGORIES),
-        format_func=lambda category: f"{category} ({solution.CATEGORIES[category]})",
-    )
+    corrected_category = st.selectbox("دستهٔ صحیح", options=list(PersianTicketAssistant.CATEGORIES), format_func=lambda category: f"{category} ({PersianTicketAssistant.CATEGORIES[category]})")
 
     if st.button("ثبت اصلاح اپراتور"):
         if not correction_text.strip():
             st.warning("متن تیکت را وارد کنید.")
         else:
-            solution.save_operator_correction(correction_text, corrected_category)
+            PersianTicketAssistant.save_operator_correction(correction_text, corrected_category)
             st.success("اصلاح در corrections.jsonl ذخیره شد.")
 
     st.divider()
+
     if st.button("یادگیری کلیدواژه‌ها از اصلاحات"):
-        learned = solution.learn_keywords(min_frequency=int(min_frequency))
+        learned = PersianTicketAssistant.learn_keywords(min_frequency=int(min_frequency))
         count = sum(len(phrases) for phrases in learned.values())
         st.success(f"فایل learned_keywords.json به‌روزرسانی شد؛ {count} کلیدواژه موجود است.")
 

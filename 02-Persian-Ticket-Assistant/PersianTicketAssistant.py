@@ -538,11 +538,11 @@ def learn_keywords(corrections_path: str | Path = "corrections.jsonl", output_pa
 def main() -> int:
     examples = (
         "Examples:\n"
-        "  python solution.py\n"
-        "  python solution.py --ollama\n"
-        "  python solution.py --decision\n"
-        "  python solution.py --ollama --decision\n"
-        "  python solution.py --input tickets.jsonl --output report.csv"
+        "  python PersianTicketAssistant.py\n"
+        "  python PersianTicketAssistant.py --ollama\n"
+        "  python PersianTicketAssistant.py --decision\n"
+        "  python PersianTicketAssistant.py --ollama --decision\n"
+        "  python PersianTicketAssistant.py --input tickets.jsonl --output report.csv"
     )
 
     parser = argparse.ArgumentParser(description="Persian support ticket baseline and model comparison", epilog=examples, formatter_class=argparse.RawDescriptionHelpFormatter)

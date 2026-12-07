@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 REFUSAL = "اطلاعات کافی برای پاسخ به این سؤال در راهنماهای فروشگاه موجود نیست."
 
-CHUNK_SIZE = 350
+CHUNK_SIZE = 200
 CHUNK_OVERLAP = 50
 MAX_RESULTS = 4
 INDEX_SCHEMA_VERSION = 1
